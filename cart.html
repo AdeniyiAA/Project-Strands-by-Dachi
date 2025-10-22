@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="View your selected hair products and checkout securely on Strands by Dachi.">
+  <title>Strands by Dachi | Cart</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    @media (max-width: 576px) {
+      .cart-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #fff;
+      color: #333;
+      padding-top: 80px;
+    }
+    .navbar {
+      background: #e89cab;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .navbar-brand {
+      font-weight: 600;
+      color: #f8f9fa !important;
+      font-size: 1.4rem;
+    }
+    .nav-link:hover { color: #555 !important; }
+    .nav-link { color: #f8f9fa !important; font-weight: 500; margin-right: 15px; }
+
+    .cart-container { max-width: 900px; margin: 50px auto; }
+    .cart-item {
+      border-bottom: 1px solid #eee;
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cart-item img {
+      width: 80px; height: 80px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .cart-item h5 { font-size: 1.1rem; margin-bottom: 4px; }
+    .cart-summary { text-align: right; margin-top: 30px; }
+    .btn-remove { border: none; background: transparent; color: #e89cab; font-weight: 600; cursor: pointer; }
+    .btn-remove:hover { color: #d67c8f; text-decoration: underline; }
+    .btn-clear, .btn-checkout { background: #e89cab; color: #fff; border: none; padding: 10px 25px; border-radius: 25px; font-weight: 500; transition: all 0.3s ease; margin-left: 10px; margin-top: 10px; }
+    .btn-clear:hover, .btn-checkout:hover { background: #d67c8f; }
+    .qty-btn { border:none; background:#e89cab; color:#fff; padding:2px 10px; border-radius:5px; cursor:pointer; font-weight:600; margin:0 4px; }
+    .qty-btn:hover { background:#d67c8f; }
+    .empty-msg { text-align: center; margin-top: 60px; font-size: 1.2rem; color: #999; }
+
+    /* Toast notification */
+    .toast-notify {
+      position: fixed; right: 20px; bottom: 20px;
+      min-width: 220px;
+      display: none;
+      background: rgba(0,0,0,0.85);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg fixed-top">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Strands by Dachi</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav align-items-start">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="product.html">Products</a></li>
+          <li class="nav-item"><a class="nav-link active" href="cart.html">Cart</a></li>
+          <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Cart Section -->
+  <div class="container cart-container">
+    <h2 class="mb-4">Your Shopping Cart</h2>
+    <div id="cartItems"></div>
+    <div id="cartSummary" class="cart-summary"></div>
+    <p id="emptyMessage" class="empty-msg d-none">Your cart is empty 😔</p>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-notify"></div>
+
+  <footer class="text-center py-4">
+    <p>© 2025 strands by Dachi | All Rights Reserved</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const devMode = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const cartContainer = document.getElementById("cartItems");
+      const summaryContainer = document.getElementById("cartSummary");
+      const emptyMsg = document.getElementById("emptyMessage");
+      const toast = document.getElementById("toast");
+
+      const whatsappNumber = "2348107470152";
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.style.display = "block";
+        setTimeout(() => { toast.style.display = "none"; }, 1800);
+      }
+
+      function readCart() {
+        try {
+          return JSON.parse(localStorage.getItem("cart")) || [];
+        } catch (e) {
+          if (devMode) console.error('Error reading cart', e);
+          return [];
+        }
+      }
+
+      function writeCart(cart) {
+        try {
+          localStorage.setItem("cart", JSON.stringify(cart));
+          if (devMode) console.debug("Cart updated:", cart);
+        } catch (e) {
+          if (devMode) console.error('Error writing cart', e);
+        }
+        renderCart();
+      }
+
+      function removeItem(id) {
+        const cart = readCart().filter(item => item.id !== id);
+        writeCart(cart);
+        showToast("Item removed from cart");
+      }
+
+      function clearCart() {
+        localStorage.removeItem("cart");
+        renderCart();
+        showToast("Cart cleared");
+      }
+
+      function updateQty(id, delta) {
+        const cart = readCart();
+        const item = cart.find(i => i.id === id);
+        if (!item) return;
+        item.qty = Math.max(1, item.qty + delta);
+        writeCart(cart);
+        showToast(`${item.name} quantity updated`);
+      }
+
+      function checkoutWhatsApp() {
+        const cart = readCart();
+        if (cart.length === 0) { alert("Your cart is empty."); return; }
+
+        let total = 0;
+        let message = " *Strands by Dachi - Checkout Order*\n\n";
+
+        cart.forEach((item, index) => {
+          const itemTotal = item.price * item.qty;
+          total += itemTotal;
+          message += `${index + 1}. ${item.name} - $${item.price.toFixed(2)} × ${item.qty} = $${itemTotal.toFixed(2)}\n`;
+        });
+
+        message += `\n *Total:* $${total.toFixed(2)}\n\nPlease confirm my order.`;
+
+        const encodedMsg = encodeURIComponent(message);
+        const whatsappURL = `https://wa.me/+${whatsappNumber}?text=${encodedMsg}`;
+        window.open(whatsappURL, "_blank");
+      }
+
+      function renderCart() {
+        const cart = readCart();
+        cartContainer.innerHTML = "";
+        summaryContainer.innerHTML = "";
+
+        if (cart.length === 0) {
+          emptyMsg.classList.remove("d-none");
+          return;
+        }
+        emptyMsg.classList.add("d-none");
+
+        let total = 0;
+
+        cart.forEach(item => {
+          const itemTotal = item.price * item.qty;
+          total += itemTotal;
+
+          const row = document.createElement("div");
+          row.classList.add("cart-item");
+          row.innerHTML = `
+            <div class="d-flex align-items-center gap-3">
+              <img src="${item.img || 'https://via.placeholder.com/80'}" alt="${item.name}">
+              <div>
+                <h5>${item.name}</h5>
+                <p class="mb-1 text-muted">$${item.price.toFixed(2)} × ${item.qty}</p>
+                <div>
+                  <button class="qty-btn" onclick="updateQty('${item.id}', -1)">-</button>
+                  <button class="qty-btn" onclick="updateQty('${item.id}', 1)">+</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <strong>$${itemTotal.toFixed(2)}</strong>
+              <button class="btn-remove ms-3" onclick="removeItem('${item.id}')">Remove</button>
+            </div>
+          `;
+          cartContainer.appendChild(row);
+        });
+
+        summaryContainer.innerHTML = `
+          <h5>Total: $${total.toFixed(2)}</h5>
+          <div class="mt-3">
+            <button class="btn-clear" onclick="clearCart()">Clear Cart</button>
+            <button class="btn-checkout" onclick="checkoutWhatsApp()">Checkout via WhatsApp</button>
+          </div>
+        `;
+      }
+
+      window.removeItem = removeItem;
+      window.clearCart = clearCart;
+      window.updateQty = updateQty;
+      window.checkoutWhatsApp = checkoutWhatsApp;
+
+      renderCart();
+    });
+  </script>
+</body>
+</html>
